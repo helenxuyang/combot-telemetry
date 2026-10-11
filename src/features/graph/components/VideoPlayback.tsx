@@ -1,7 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { styled } from "styled-components";
 import { EscId } from "../../../robot";
-import { CondensedButton } from "../../../styles";
+import { useRobot } from "../../../robotStore";
+import {
+  ButtonsHolder,
+  CondensedButton,
+  SelectableCondensedButton,
+  WarningText,
+} from "../../../styles";
+import {
+  BrettZoneRecording,
+  getFightRecordings,
+} from "../../brettZone/brettZoneUtils";
+import { findClosestTimestampFromRobot } from "../playbackUtils";
 import {
   useIsPlaybackActive,
   useSetGraphCurrentTime,
@@ -26,14 +37,26 @@ const SyncPointHolder = styled.div<{ $isSelecting: boolean }>`
       $isSelecting ? "underline dotted" : "none"};
   }
 `;
+
 const InputPlaybackHolder = styled.div`
   display: flex;
   gap: 24px;
-  height: 200px;
+  margin: 16px;
 `;
 
 export const VideoPlayback = () => {
+  const robot = useRobot();
+
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [brettZoneUrl, setBrettZoneUrl] = useState<string | undefined>(
+    undefined,
+  );
+  const [brettZoneRecordings, setBrettZoneRecordings] = useState<
+    BrettZoneRecording[]
+  >([]);
+  const [selectedRecordingIndex, setSelectedRecordingIndex] = useState<
+    number | null
+  >(null);
   const [videoSrc, setVideoSrc] = useState<string | undefined>(undefined); // "https://nhrl-matches.us-east-1.linodeobjects.com/proxy/Cage-8-Overhead-High-2026-09-12_23-23-55.585_360p.mp4"
   const syncPointStart = useSyncPointStart();
   const setSyncPointStart = useSetSyncPointStart();
@@ -43,40 +66,58 @@ export const VideoPlayback = () => {
   const setSyncPointEnd = useSetSyncPointEnd();
   const [isSelectingSyncPointEnd, setIsSelectingSyncPointEnd] =
     useState<boolean>(false);
-  const [graphSelectedTime, setGraphSelectedTime] = useState<number>();
-  const [videoCurrentTime, setVideoCurrentTime] = useState<number>();
+  const [graphSelectedTime, setGraphSelectedTime] = useState<number | null>(
+    null,
+  );
+  const [videoCurrentTime, setVideoCurrentTime] = useState<number | null>(0);
 
   const isPlaybackActive = useIsPlaybackActive();
   const setIsPlaybackActive = useSetIsPlaybackActive();
   const setGraphCurrentTime = useSetGraphCurrentTime();
   const playbackAnimationFrameRef = useRef<number>(null);
 
-  const handlePlayback = useCallback(() => {
+  const [errorMessage, setErrorMessage] = useState<string>("");
+
+  const handleVideoPlay = useCallback(() => {
     if (videoRef.current) {
       const videoCurrent = videoRef.current.currentTime;
 
       // TODO handle case where only have one sync point
 
-      if (!syncPointStart || !syncPointEnd) {
-        return;
-      }
       const { video: videoStart, graph: graphStart } = syncPointStart;
       const { video: videoEnd, graph: graphEnd } = syncPointEnd;
 
-      const videoRange = videoEnd - videoStart;
-      const graphRange = graphEnd - graphStart;
+      if (
+        !isSelectingSyncPointStart &&
+        !isSelectingSyncPointEnd &&
+        videoEnd !== null &&
+        videoStart !== null &&
+        graphEnd !== null &&
+        graphStart !== null
+      ) {
+        const videoRange = videoEnd - videoStart;
+        const graphRange = graphEnd - graphStart;
 
-      const graphCurrent =
-        graphStart + ((videoCurrent - videoStart) * graphRange) / videoRange;
-      setGraphCurrentTime(graphCurrent);
-
-      playbackAnimationFrameRef.current = requestAnimationFrame(handlePlayback);
+        const graphCurrent =
+          graphStart + ((videoCurrent - videoStart) * graphRange) / videoRange;
+        console.log({ graphCurrent });
+        setGraphCurrentTime(graphCurrent);
+        console.log(graphCurrent);
+        setIsPlaybackActive(true);
+        playbackAnimationFrameRef.current =
+          requestAnimationFrame(handleVideoPlay);
+      } else {
+        if (videoRef.current.paused) {
+          videoRef.current.play();
+        }
+      }
     }
   }, [syncPointStart, syncPointEnd]);
 
   useEffect(() => {
     if (isPlaybackActive) {
-      playbackAnimationFrameRef.current = requestAnimationFrame(handlePlayback);
+      playbackAnimationFrameRef.current =
+        requestAnimationFrame(handleVideoPlay);
     }
 
     return () => {
@@ -98,13 +139,8 @@ export const VideoPlayback = () => {
   }, []);
 
   useEffect(() => {
-    const handleVideoPlay = () => {
-      if (!isSelectingSyncPointStart && !isSelectingSyncPointEnd) {
-        setIsPlaybackActive(true);
-      }
-    };
     const handleVideoTimeUpdate = () => {
-      setVideoCurrentTime(videoRef.current?.currentTime);
+      setVideoCurrentTime(videoRef.current?.currentTime ?? 0);
     };
     const handleKey = (event: KeyboardEvent) => {
       if (videoRef.current) {
@@ -136,19 +172,90 @@ export const VideoPlayback = () => {
     };
   }, [isSelectingSyncPointStart, isSelectingSyncPointEnd]);
 
+  const onSelectCamera = (camera: string, index: number) => {
+    if (!robot) {
+      return;
+    }
+    setSelectedRecordingIndex(index);
+    const recording = brettZoneRecordings.filter(
+      (recording) => recording.camera === camera,
+    )[0];
+    if (!recording) {
+      setErrorMessage("Could not import selected video");
+      return;
+    }
+    const src = recording.proxy720;
+    setVideoSrc(src);
+    if (recording.timeline.fightStart) {
+      setSyncPointStart({
+        graph:
+          findClosestTimestampFromRobot(recording.fightStartUnix, robot) / 1000,
+        video: recording.timeline.fightStart,
+      });
+    }
+    if (recording.timeline.fightEnd) {
+      setSyncPointEnd({
+        graph:
+          findClosestTimestampFromRobot(recording.fightEndUnix, robot) / 1000,
+        video: recording.timeline.fightEnd,
+      });
+    }
+  };
+
   // TODO: make configurable
   const inputPlaybackEscIds: EscId[] = ["2", "3"];
+
+  if (!robot) {
+    return null;
+  }
 
   return (
     <>
       <h2>Video Playback</h2>
-      <strong>Video URL</strong>
+      {errorMessage && <WarningText>ERROR: {errorMessage}</WarningText>}
+      <strong>BrettZone URL</strong>
       <input
-        value={videoSrc ?? ""}
-        onChange={(e) => setVideoSrc(e.target.value)}
+        value={brettZoneUrl ?? ""}
+        onChange={async (e) => {
+          const brettZoneUrl = e.target.value;
+          setBrettZoneUrl(brettZoneUrl);
+        }}
       />
+      <CondensedButton
+        onClick={async () => {
+          try {
+            if (!brettZoneUrl) {
+              return;
+            }
+            const recordings = await getFightRecordings(brettZoneUrl);
+            setBrettZoneRecordings(recordings);
+            setErrorMessage("");
+          } catch (e) {
+            console.log(e);
+            setErrorMessage(
+              "Could not parse automatically load info from BrettZone page, enter a video URL instead",
+            );
+          }
+        }}
+      >
+        Import
+      </CondensedButton>
+      {brettZoneRecordings && (
+        <>
+          <strong>Camera</strong>
+          <ButtonsHolder>
+            {brettZoneRecordings.map((recording, index) => (
+              <SelectableCondensedButton
+                onClick={() => onSelectCamera(recording.camera, index)}
+                $isSelected={index === selectedRecordingIndex}
+              >
+                {recording.camera}
+              </SelectableCondensedButton>
+            ))}
+          </ButtonsHolder>
+        </>
+      )}
       <strong>Sync Points</strong>
-
       {[
         {
           name: "START",
@@ -166,20 +273,23 @@ export const VideoPlayback = () => {
         },
       ].map(({ name, point, setter, isSelecting, setIsSelecting }) => {
         const graphTime =
-          (isSelecting ? graphSelectedTime : point?.graph)?.toFixed(2) ??
-          "none";
+          (isSelecting ? graphSelectedTime : point.graph)?.toFixed(3) ?? "none";
         const videoTime =
-          (isSelecting ? videoCurrentTime : point?.video)?.toFixed(2) ?? "none";
+          (isSelecting ? videoCurrentTime : point.video)?.toFixed(3) ?? "none";
         return (
           <SyncPointHolder $isSelecting={isSelecting} key={name}>
             <span>{`${name}: 📈 ${graphTime} | 🎥 ${videoTime}`}</span>
-            {point && !isSelecting && (
+            {!isSelecting && (
               <CondensedButton
                 onClick={() => {
                   if (videoRef.current) {
-                    videoRef.current.currentTime = point.video;
+                    if (point.video) {
+                      videoRef.current.currentTime = point.video;
+                    }
                     setIsPlaybackActive(true);
-                    setGraphSelectedTime(point.graph);
+                    if (point.graph) {
+                      setGraphSelectedTime(point.graph);
+                    }
                   }
                 }}
               >
@@ -191,13 +301,11 @@ export const VideoPlayback = () => {
               <>
                 <CondensedButton
                   onClick={() => {
-                    if (graphSelectedTime && videoCurrentTime) {
-                      setter({
-                        graph: graphSelectedTime,
-                        video: videoCurrentTime,
-                      });
-                      setIsSelecting(false);
-                    }
+                    setter({
+                      graph: graphSelectedTime,
+                      video: videoCurrentTime,
+                    });
+                    setIsSelecting(false);
                   }}
                 >
                   Save

@@ -1,5 +1,5 @@
-use crate::message_parser::TelemetryMessage;
 use crate::robot_config::RobotConfig;
+use crate::serial_communication::TimestampedTelemetryMessage;
 use chrono::{DateTime, Local};
 use std::collections::HashMap;
 use std::sync::RwLock;
@@ -9,7 +9,7 @@ pub struct AppState {
     pub session_start_time: RwLock<Option<DateTime<Local>>>,
     pub robot_config: RwLock<Option<RobotConfig>>,
     pub serial_task_handle: RwLock<Option<tokio::task::JoinHandle<()>>>,
-    pub last_messages: RwLock<HashMap<u8, TelemetryMessage>>,
+    pub last_messages: RwLock<HashMap<u8, TimestampedTelemetryMessage>>,
 }
 
 pub fn handle_start(app: &AppHandle) {

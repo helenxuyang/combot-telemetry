@@ -2,22 +2,22 @@ import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 
 export type SyncPoint = {
-  graph: number;
-  video: number;
+  graph: number | null;
+  video: number | null;
 };
 
 type VideoPlaybackState = {
   isPlaybackActive: boolean;
   graphCurrentTime: number;
-  syncPointStart: SyncPoint | null;
-  syncPointEnd: SyncPoint | null;
+  syncPointStart: SyncPoint;
+  syncPointEnd: SyncPoint;
 };
 
 type VideoPlaybackActions = {
   setIsPlaybackActive: (isPlaybackActive: boolean) => void;
   setGraphCurrentTime: (graphCurrentTime: number) => void;
-  setSyncPointStart: (syncPoint: SyncPoint | null) => void;
-  setSyncPointEnd: (syncPoint: SyncPoint | null) => void;
+  setSyncPointStart: (syncPoint: SyncPoint) => void;
+  setSyncPointEnd: (syncPoint: SyncPoint) => void;
 };
 
 const useVideoPlaybackStore = create<
@@ -27,8 +27,8 @@ const useVideoPlaybackStore = create<
   immer((set) => ({
     isPlaybackActive: false,
     graphCurrentTime: 0,
-    syncPointStart: null, // { graph: 49.27, video: 60.71 },
-    syncPointEnd: null, // { graph: 305.29, video: 314.3 },
+    syncPointStart: { graph: null, video: null },
+    syncPointEnd: { graph: null, video: null },
     setIsPlaybackActive: (isPlaybackActive) =>
       set((state) => {
         state.isPlaybackActive = isPlaybackActive;

@@ -25,7 +25,7 @@ export const DevToolsDisplay = () => {
       uuid: crypto.randomUUID(),
       rawMessage: "<FF FE FD FC FB FA F9 F8 F7 F6 F5 F4 F3 F2 F1 F0 EF 0>",
     };
-    updateRobot([message]);
+    updateRobot([{ unixTimestamp: 0, message }]);
   };
 
   return (

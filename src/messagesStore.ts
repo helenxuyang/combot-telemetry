@@ -1,13 +1,15 @@
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
-import { TauriTelemetryMessage } from "./messageTypes";
+import { TimestampedTauriTelemetryMessage } from "./messageTypes";
 
 type MessagesState = {
-  parsedMessages: TauriTelemetryMessage[];
+  parsedMessages: TimestampedTauriTelemetryMessage[];
 };
 
 type MessagesActions = {
-  setParsedMessages: (parsedMessages: TauriTelemetryMessage[]) => void;
+  setParsedMessages: (
+    parsedMessages: TimestampedTauriTelemetryMessage[],
+  ) => void;
 };
 
 const useMessagesStore = create<
@@ -16,7 +18,7 @@ const useMessagesStore = create<
 >(
   immer((set) => ({
     parsedMessages: [],
-    setParsedMessages: (parsedMessages: TauriTelemetryMessage[]) =>
+    setParsedMessages: (parsedMessages: TimestampedTauriTelemetryMessage[]) =>
       set((state) => {
         state.parsedMessages = parsedMessages;
       }),

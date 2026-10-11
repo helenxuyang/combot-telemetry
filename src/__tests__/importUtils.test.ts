@@ -4,21 +4,26 @@ import {
   getSessionDuration,
   getShiftedMessages,
 } from "../importUtils";
-import { TauriTelemetryMessage } from "../messageTypes";
+import { TimestampedTauriTelemetryMessage } from "../messageTypes";
 
-const createDataMessage = (timestamp: number): TauriTelemetryMessage => ({
-  messageType: "dataMessage",
-  escId: "0",
-  temperature: 30,
-  voltage: 20,
-  current: 10,
-  consumption: 100,
-  rpm: 1000,
-  timestamp,
-  input: 0,
-  snr: 1,
-  uuid: "123",
-  rawMessage: "<mock raw message>",
+const createDataMessage = (
+  timestamp: number,
+): TimestampedTauriTelemetryMessage => ({
+  message: {
+    messageType: "dataMessage",
+    escId: "0",
+    temperature: 30,
+    voltage: 20,
+    current: 10,
+    consumption: 100,
+    rpm: 1000,
+    timestamp,
+    input: 0,
+    snr: 1,
+    uuid: "123",
+    rawMessage: "<mock raw message>",
+  },
+  unixTimestamp: 0,
 });
 
 describe("getBookendTimestamps", () => {

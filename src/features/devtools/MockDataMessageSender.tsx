@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { EscDataMessage } from "../../messageTypes";
 import { stringifyMessage } from "../../messageUtils";
-import { ALL_ESC_IDs, EscId } from "../../robot";
-import { useUpdateRobot } from "../../robotStore";
+import { ALL_ESC_IDs, ALL_MEASUREMENTS, EscId } from "../../robot";
+import { useRobotConfig, useUpdateRobot } from "../../robotStore";
 import { ButtonsHolder } from "../../styles";
 import { EscSelection, InputHolder, StyledContainer } from "./devToolsStyles";
 import { useQueueMessage } from "./devtoolsStore";
 
 export const MockDataMessageSender = () => {
+  const robotConfig = useRobotConfig();
   const updateRobot = useUpdateRobot();
   const queueMessage = useQueueMessage();
   const [escId, setEscId] = useState<EscId>(ALL_ESC_IDs[0]);
@@ -40,7 +41,7 @@ export const MockDataMessageSender = () => {
 
   const send = () => {
     const message = constructMessage();
-    updateRobot([message]);
+    updateRobot([{ message, unixTimestamp: Date.now() }]);
     setStatus(`SENT: ${stringifyMessage(message, false)}`);
   };
 
@@ -48,9 +49,26 @@ export const MockDataMessageSender = () => {
     setData((currentData) => ({ ...currentData, [field]: value }));
   };
 
+  const randomizeValues = () => {
+    const measurementConfigs =
+      robotConfig?.escConfigs[escId]?.measurementConfigs;
+    if (!measurementConfigs) return;
+
+    setData((currentData) => {
+      const randomizedData = { ...currentData };
+      ALL_MEASUREMENTS.forEach((measurement) => {
+        const { min, max } = measurementConfigs[measurement];
+        const randomValue = min + Math.random() * (max - min);
+        randomizedData[measurement] = String(randomValue.toFixed(2));
+      });
+      return randomizedData;
+    });
+  };
+
   return (
     <StyledContainer>
       <h2>Mock data message</h2>
+      <button onClick={randomizeValues}>Randomize values</button>
       <EscSelection>
         <legend>ESC</legend>
         {ALL_ESC_IDs.map((id) => (
@@ -81,7 +99,16 @@ export const MockDataMessageSender = () => {
         </InputHolder>
       ))}
       <ButtonsHolder>
-        <button onClick={() => queueMessage(constructMessage())}>Queue</button>
+        <button
+          onClick={() =>
+            queueMessage({
+              message: constructMessage(),
+              unixTimestamp: Date.now(),
+            })
+          }
+        >
+          Queue
+        </button>
         <button onClick={send}>Send</button>
       </ButtonsHolder>
       <p>{status}</p>

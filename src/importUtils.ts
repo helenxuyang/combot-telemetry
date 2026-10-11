@@ -1,10 +1,12 @@
-import { TauriTelemetryMessage } from "./messageTypes";
+import { TimestampedTauriTelemetryMessage } from "./messageTypes";
 
-export const getBookendTimestamps = (session: TauriTelemetryMessage[]) => {
+export const getBookendTimestamps = (
+  session: TimestampedTauriTelemetryMessage[],
+) => {
   let firstTimestamp: number | undefined;
   let lastTimestamp: number | undefined;
-
-  for (const message of session) {
+  for (const timestampedMessage of session) {
+    const { message } = timestampedMessage;
     if ("timestamp" in message) {
       firstTimestamp = Math.min(
         firstTimestamp ?? message.timestamp,
@@ -24,18 +26,24 @@ export const getBookendTimestamps = (session: TauriTelemetryMessage[]) => {
 // assumes first is indeed the first
 // TODO: better error handling
 export const getShiftedMessages = (
-  session: TauriTelemetryMessage[],
+  session: TimestampedTauriTelemetryMessage[],
   firstTimestamp: number,
 ) => {
-  const shiftedMessages = session.map((message) => {
-    if (firstTimestamp && "timestamp" in message) {
-      return {
-        ...message,
-        timestamp: message.timestamp - firstTimestamp,
-      };
-    }
-    return message;
-  });
+  const shiftedMessages: TimestampedTauriTelemetryMessage[] = session.map(
+    (timestampedMessage) => {
+      const { message } = timestampedMessage;
+      if (firstTimestamp && "timestamp" in message) {
+        return {
+          ...timestampedMessage,
+          message: {
+            ...message,
+            timestamp: message.timestamp - firstTimestamp,
+          },
+        };
+      }
+      return timestampedMessage;
+    },
+  );
   return shiftedMessages;
 };
 

@@ -44,3 +44,8 @@ export type TauriTelemetryMessage =
   | EscDataMessage
   | EscErrorMessage
   | UnknownMessage;
+
+export type TimestampedTauriTelemetryMessage = {
+  unixTimestamp: number;
+  message: TauriTelemetryMessage;
+};

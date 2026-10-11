@@ -30,7 +30,7 @@ export const MockErrorMessageSender = () => {
 
   const send = () => {
     const message = constructMessage();
-    updateRobot([message]);
+    updateRobot([{ message, unixTimestamp: Date.now() }]);
     setStatus(`SENT: ${stringifyMessage(message, false)}`);
   };
 
@@ -71,7 +71,16 @@ export const MockErrorMessageSender = () => {
         </InputHolder>
       ))}
       <ButtonsHolder>
-        <button onClick={() => queueMessage(constructMessage())}>Queue</button>
+        <button
+          onClick={() =>
+            queueMessage({
+              message: constructMessage(),
+              unixTimestamp: Date.now(),
+            })
+          }
+        >
+          Queue
+        </button>
         <button onClick={send}>Send</button>
       </ButtonsHolder>
       <p>{status}</p>

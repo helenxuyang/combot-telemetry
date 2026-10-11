@@ -11,7 +11,7 @@ import {
   getShiftedMessages,
 } from "./importUtils";
 import { useSetParsedMessages } from "./messagesStore";
-import { TauriTelemetryMessage } from "./messageTypes";
+import { TimestampedTauriTelemetryMessage } from "./messageTypes";
 import {
   useClearRobot,
   useRobot,
@@ -56,7 +56,7 @@ const PARSE_RAW_FILE_COMMAND = "parse_raw_file";
 const IMPORT_SESSIONS_EVENT = "import-sessions";
 
 type Session = {
-  messages: TauriTelemetryMessage[];
+  messages: TimestampedTauriTelemetryMessage[];
   firstTimestamp: number;
   duration: string;
 };
@@ -78,7 +78,7 @@ export const RobotImporter = () => {
   const positionRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const unlisten = listen<TauriTelemetryMessage[][]>(
+    const unlisten = listen<TimestampedTauriTelemetryMessage[][]>(
       IMPORT_SESSIONS_EVENT,
       (event) => {
         setSessions([]);

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import styled, { css } from "styled-components";
 import { useParsedMessages } from "../../../messagesStore";
-import { TauriTelemetryMessage } from "../../../messageTypes";
+import { TimestampedTauriTelemetryMessage } from "../../../messageTypes";
 import { stringifyMessage } from "../../../messageUtils";
 import { ALL_ESC_IDs, EscId } from "../../../robot";
 import { CondensedButton, SelectableCondensedButton } from "../../../styles";
@@ -42,7 +42,10 @@ const constructMessageId = (escId: string, timestamp: string) => {
   return `${escId}-${timestamp}`;
 };
 
-const getDataMessageId = (message: TauriTelemetryMessage) => {
+const getDataMessageId = (
+  timestampedMessage: TimestampedTauriTelemetryMessage,
+) => {
+  const { message } = timestampedMessage;
   if ("escId" in message && "timestamp" in message) {
     return constructMessageId(message.escId, String(message.timestamp));
   }
@@ -105,14 +108,16 @@ export const MessagesDisplay = () => {
       </FilterHolder>
       <MessageHolder>
         {parsedMessages
-          .filter((message) => {
+          .filter((timestampedMessage) => {
+            const { message } = timestampedMessage;
             if ("escId" in message) {
               return escFilters[message.escId];
             }
             return true;
           })
-          .map((message) => {
-            const id = getDataMessageId(message) ?? undefined;
+          .map((timestampedMessage) => {
+            const id = getDataMessageId(timestampedMessage) ?? undefined;
+            const { message } = timestampedMessage;
             return (
               <Message
                 $highlight={id === highlightedMessageId}

@@ -86,6 +86,7 @@ export const initRobotFromConfig = (robotConfig: RobotConfig): Robot => {
       escMap[escId] = {
         name: escConfig.name,
         timestamps: [],
+        unixTimestamps: [],
         data: ALL_MEASUREMENTS.reduce(
           (acc, measurement) => {
             acc[measurement] = [];

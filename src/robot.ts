@@ -10,6 +10,7 @@ export type Robot = {
 export type ESC = {
   name: string;
   timestamps: number[];
+  unixTimestamps: number[];
   data: Record<MeasurementName, number[]>;
   errors: EscError[];
 };

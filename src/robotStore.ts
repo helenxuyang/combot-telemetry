@@ -3,7 +3,7 @@ import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 import { RobotConfig } from "./features/configuration/configTypes";
 import { initRobotFromConfig } from "./features/configuration/configUtils";
-import { TauriTelemetryMessage } from "./messageTypes";
+import { TimestampedTauriTelemetryMessage } from "./messageTypes";
 import { MeasurementName, type MatchMarker, type Robot } from "./robot";
 
 type RobotState = {
@@ -15,7 +15,7 @@ type RobotActions = {
   setRobot: (robot: RobotState["robot"]) => void;
   clearRobot: () => void;
   updateRobot: (
-    message: TauriTelemetryMessage[],
+    message: TimestampedTauriTelemetryMessage[],
     options?: { replace: boolean },
   ) => void;
   setRobotConfig: (robotConfig: RobotConfig | null) => void;
@@ -41,12 +41,13 @@ const useRobotStore = create<
         state.robot = robot;
       }),
     updateRobot: (
-      messages: TauriTelemetryMessage[],
+      messages: TimestampedTauriTelemetryMessage[],
       options: { replace: boolean } = { replace: true },
     ) =>
       set((state) => {
         if (state.robot) {
-          for (let message of messages) {
+          for (let timestampedMessage of messages) {
+            const { message, unixTimestamp } = timestampedMessage;
             const { messageType } = message;
             if (message.messageType === "unknownMessage") {
               state.robot.unknownMessages.push({
@@ -98,6 +99,12 @@ const useRobotStore = create<
                   state.robot.signalStrengths = [signalStrength];
                 } else {
                   state.robot.signalStrengths.push(signalStrength);
+                }
+
+                if (options.replace) {
+                  esc.unixTimestamps = [unixTimestamp];
+                } else {
+                  esc.unixTimestamps.push(unixTimestamp);
                 }
               }
             }

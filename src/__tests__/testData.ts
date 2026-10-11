@@ -12,7 +12,7 @@ export const getMockRobot = () => {
       0: {
         name: "Drive",
         timestamps: [2, 4, 6, 8, 10],
-
+        unixTimestamps: [1000002, 10000004, 10000006, 10000008, 10000010],
         data: {
           temperature: [30, 30, 35, 35, 40],
           rpm: [1000, 2000, 3000, 4000, 5000],
@@ -26,6 +26,7 @@ export const getMockRobot = () => {
       1: {
         name: "Weapon",
         timestamps: [1, 3],
+        unixTimestamps: [1000001, 10000003],
         data: {
           temperature: [90, 90],
           rpm: [3000, 3000],

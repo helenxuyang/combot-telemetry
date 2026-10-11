@@ -36,7 +36,6 @@ const GridItemHolder = styled.div<{ $isFullWidth: boolean }>`
   flex-basis: ${({ $isFullWidth }) =>
     $isFullWidth ? "100%" : "calc(50% - 2px)"}; // to account for gap
   min-width: 0;
-  height: 94dvh;
   display: flex;
   flex-direction: column;
   padding: 8px;
@@ -47,6 +46,10 @@ const GridItemHolder = styled.div<{ $isFullWidth: boolean }>`
   @media (max-width: 700px) {
     flex-basis: 100%;
   }
+`;
+
+const GraphHolder = styled(GridItemHolder)`
+  height: 94dvh;
 `;
 
 const RoundButton = styled.button`
@@ -148,7 +151,7 @@ export const GraphGrid = () => {
         {graphConfigs.map((graph, index) => {
           const { id, isFullWidth } = graph;
           return (
-            <GridItemHolder key={id} $isFullWidth={isFullWidth}>
+            <GraphHolder key={id} $isFullWidth={isFullWidth}>
               <ButtonsHolder>
                 <RoundButton title="Delete" onClick={() => deleteGraph(index)}>
                   ✖
@@ -189,11 +192,11 @@ export const GraphGrid = () => {
                 playbackTimestamp={
                   isPlaybackActive ? graphCurrentTime * 1000 : undefined
                 }
-                syncTimestamps={[syncPointStart?.graph, syncPointEnd?.graph]
-                  .filter((value) => value !== undefined)
+                syncTimestamps={[syncPointStart.graph, syncPointEnd.graph]
+                  .filter((value) => value !== null)
                   .map((value) => value * 1000)}
               />
-            </GridItemHolder>
+            </GraphHolder>
           );
         })}
 
@@ -211,6 +214,12 @@ export const GraphGrid = () => {
 
         {showVideo && (
           <GridItemHolder $isFullWidth={false}>
+            <RoundButton
+              title="Hide video playback"
+              onClick={() => setShowVideo(false)}
+            >
+              ✖
+            </RoundButton>
             <VideoPlayback />
           </GridItemHolder>
         )}

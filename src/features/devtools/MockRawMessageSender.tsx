@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useState } from "react";
-import { TauriTelemetryMessage } from "../../messageTypes";
+import { TimestampedTauriTelemetryMessage } from "../../messageTypes";
 import { stringifyMessage } from "../../messageUtils";
 import { useUpdateRobot } from "../../robotStore";
 import { RawMessageInput, StyledContainer } from "./devToolsStyles";
@@ -12,11 +12,11 @@ export const MockRawMessageSender = () => {
 
   const send = async () => {
     try {
-      const parsedMessage = await invoke<TauriTelemetryMessage>(
+      const parsedMessage = await invoke<TimestampedTauriTelemetryMessage>(
         "parse_message",
         { rawMessage },
       );
-      setStatus(`PARSED: ${stringifyMessage(parsedMessage, false)}`);
+      setStatus(`PARSED: ${stringifyMessage(parsedMessage.message, false)}`);
       updateRobot([parsedMessage]);
     } catch (error) {
       setStatus(`FAILED TO PARSE: ${error}`);

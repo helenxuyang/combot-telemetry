@@ -26,8 +26,10 @@ export const MockImporter = () => {
       <h2>Mock import session</h2>
       <strong>Queue:</strong>
       {messageQueue.length > 0 ? (
-        messageQueue.map((message) => (
-          <div key={message.uuid}>{stringifyMessage(message)}</div>
+        messageQueue.map((timestampedMessage) => (
+          <div key={timestampedMessage.message.uuid}>
+            {stringifyMessage(timestampedMessage.message)}
+          </div>
         ))
       ) : (
         <span>None</span>

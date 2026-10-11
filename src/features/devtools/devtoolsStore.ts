@@ -1,14 +1,14 @@
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
-import { TauriTelemetryMessage } from "../../messageTypes";
+import { TimestampedTauriTelemetryMessage } from "../../messageTypes";
 
 type DevToolsState = {
-  messageQueue: TauriTelemetryMessage[];
+  messageQueue: TimestampedTauriTelemetryMessage[];
 };
 
 type DevToolsActions = {
-  setMessageQueue: (messageQueue: TauriTelemetryMessage[]) => void;
-  queueMessage: (message: TauriTelemetryMessage) => void;
+  setMessageQueue: (messageQueue: TimestampedTauriTelemetryMessage[]) => void;
+  queueMessage: (message: TimestampedTauriTelemetryMessage) => void;
 };
 
 const useDevToolsStore = create<

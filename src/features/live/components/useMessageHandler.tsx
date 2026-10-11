@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { TauriTelemetryMessage } from "../../../messageTypes";
+import { TimestampedTauriTelemetryMessage } from "../../../messageTypes";
 import { useUpdateRobot } from "../../../robotStore";
 
 const GET_LATEST_MESSAGES_COMMAND = "get_latest_messages";
@@ -15,7 +15,7 @@ export const useMessageHandler = (isPortConnected: boolean) => {
 
   const handleMessage = useCallback(async () => {
     try {
-      const messages = await invoke<TauriTelemetryMessage[]>(
+      const messages = await invoke<TimestampedTauriTelemetryMessage[]>(
         GET_LATEST_MESSAGES_COMMAND,
       );
       if (isPortConnected && messages.length > 0) {

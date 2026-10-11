@@ -23,6 +23,7 @@ pub fn get_formatted_start_time(app: &AppHandle) -> Option<String> {
 pub fn write_raw_messages_txt(
     app: &AppHandle,
     raw_message: &str,
+    current_timestamp: u128,
 ) -> Result<(), Box<dyn std::error::Error>> {
     if let Some(formatted_time) = get_formatted_start_time(app) {
         let local_dir = app.path().app_local_data_dir()?;
@@ -33,7 +34,7 @@ pub fn write_raw_messages_txt(
             .append(true)
             .open(file_name);
         if let Ok(mut f) = file {
-            writeln!(&mut f, "{}", raw_message)?;
+            writeln!(&mut f, "{}|{}", raw_message, current_timestamp)?;
         }
     }
 
